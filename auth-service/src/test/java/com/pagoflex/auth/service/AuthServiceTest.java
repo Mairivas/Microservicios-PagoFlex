@@ -57,6 +57,8 @@ class AuthServiceTest {
     private PasswordEncoder passwordEncoder;
     @Mock
     private JwtService jwtService;
+    @Mock
+    private CorreoService correoService;
 
     @InjectMocks
     private AuthService authService;
@@ -223,6 +225,7 @@ class AuthServiceTest {
         assertFalse(rec.getUsado());
         assertTrue(rec.getFechaExpiracion().isAfter(LocalDateTime.now()));
         assertTrue(rec.getFechaExpiracion().isBefore(LocalDateTime.now().plusMinutes(20)));
+        verify(correoService).enviarCodigoRecuperacion("camila@correo.ejemplo", rec.getCodigo());
     }
 
     @Test

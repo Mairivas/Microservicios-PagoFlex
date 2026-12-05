@@ -28,7 +28,8 @@ class BusquedaPersonaTest {
     void setUp() {
         usuarioRepository = mock(UsuarioRepository.class);
         service = new AuthService(usuarioRepository, mock(RolRepository.class), mock(ComunaRepository.class),
-                mock(RecuperacionClaveRepository.class), mock(PasswordEncoder.class), mock(JwtService.class));
+                mock(RecuperacionClaveRepository.class), mock(PasswordEncoder.class), mock(JwtService.class),
+                mock(CorreoService.class));
     }
 
     private Usuario usuario(String rol) {

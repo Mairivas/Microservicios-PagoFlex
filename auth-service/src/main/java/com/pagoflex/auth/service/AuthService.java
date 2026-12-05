@@ -45,6 +45,7 @@ public class AuthService {
     private final RecuperacionClaveRepository recuperacionRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final CorreoService correoService;
     private final SecureRandom random = new SecureRandom();
 
     public AuthService(
@@ -53,13 +54,15 @@ public class AuthService {
             ComunaRepository comunaRepository,
             RecuperacionClaveRepository recuperacionRepository,
             PasswordEncoder passwordEncoder,
-            JwtService jwtService) {
+            JwtService jwtService,
+            CorreoService correoService) {
         this.usuarioRepository = usuarioRepository;
         this.rolRepository = rolRepository;
         this.comunaRepository = comunaRepository;
         this.recuperacionRepository = recuperacionRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.correoService = correoService;
     }
 
     public LoginResponse login(LoginRequest request) {
@@ -138,6 +141,7 @@ public class AuthService {
         rec.setUsado(false);
         recuperacionRepository.save(rec);
         log.info("Código de recuperación para {}: {}", usuario.getCorreo(), codigo);
+        correoService.enviarCodigoRecuperacion(usuario.getCorreo(), codigo);
     }
 
     @Transactional
