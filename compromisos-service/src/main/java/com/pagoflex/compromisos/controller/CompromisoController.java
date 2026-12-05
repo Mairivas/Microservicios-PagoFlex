@@ -3,6 +3,7 @@ package com.pagoflex.compromisos.controller;
 import com.pagoflex.compromisos.dto.AnularRequest;
 import com.pagoflex.compromisos.dto.CobranzaResponse;
 import com.pagoflex.compromisos.dto.CompromisoResponse;
+import com.pagoflex.compromisos.dto.EmpresaResponse;
 import com.pagoflex.compromisos.dto.CrearCompromisoRequest;
 import com.pagoflex.compromisos.dto.ResumenResponse;
 import com.pagoflex.compromisos.exception.ApiException;
@@ -34,6 +35,12 @@ public class CompromisoController {
 
     public CompromisoController(CompromisoService compromisoService) {
         this.compromisoService = compromisoService;
+    }
+
+    @GetMapping("/empresas")
+    @Operation(summary = "Listar las empresas clientes (para crear cuentas de ejecutivo)")
+    public List<EmpresaResponse> empresas() {
+        return compromisoService.listarEmpresas();
     }
 
     @GetMapping

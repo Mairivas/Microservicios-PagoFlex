@@ -4,6 +4,7 @@ import com.pagoflex.compromisos.client.PersonaClient;
 import com.pagoflex.compromisos.dto.AnularRequest;
 import com.pagoflex.compromisos.dto.CobranzaResponse;
 import com.pagoflex.compromisos.dto.CompromisoResponse;
+import com.pagoflex.compromisos.dto.EmpresaResponse;
 import com.pagoflex.compromisos.dto.CrearCompromisoRequest;
 import com.pagoflex.compromisos.dto.PersonaResponse;
 import com.pagoflex.compromisos.dto.ResumenResponse;
@@ -47,6 +48,14 @@ public class CompromisoService {
         this.empresaRepository = empresaRepository;
         this.personaClient = personaClient;
         this.clock = clock;
+    }
+
+    @Transactional(readOnly = true)
+    public List<EmpresaResponse> listarEmpresas() {
+        return empresaRepository.findAll().stream()
+                .map(e -> new EmpresaResponse(e.getId(), e.getNombre()))
+                .sorted(Comparator.comparing(EmpresaResponse::nombre))
+                .toList();
     }
 
     @Transactional(readOnly = true)

@@ -2,6 +2,7 @@ package com.pagoflex.auth.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.pagoflex.auth.dto.PerfilResponse;
+import com.pagoflex.auth.exception.ForbiddenException;
 import com.pagoflex.auth.exception.GlobalExceptionHandler;
 import com.pagoflex.auth.exception.ResourceNotFoundException;
 import com.pagoflex.auth.service.AuthService;
@@ -32,6 +33,10 @@ class UsuarioControllerTest {
     @InjectMocks
     private UsuarioController usuarioController;
 
+    private static final String CUENTA_VALIDA = "{\"rut\":\"15.834.207-3\",\"nombres\":\"Paula\",\"apellidos\":\"Saavedra\","
+            + "\"correo\":\"nuevo@correo.ejemplo\",\"comunaId\":1,\"clave\":\"Clave2026!\",\"confirmacionClave\":\"Clave2026!\","
+            + "\"rol\":\"EJECUTIVO\",\"empresaId\":1}";
+
     private MockMvc mockMvc;
     private ObjectMapper mapper;
 
@@ -41,6 +46,35 @@ class UsuarioControllerTest {
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
         mapper = new ObjectMapper();
+    }
+
+    @Test
+    void crearCuentaComoAgenteRetorna201() throws Exception {
+        PerfilResponse perfil = new PerfilResponse();
+        perfil.setCorreo("nuevo@correo.ejemplo");
+        perfil.setRol("EJECUTIVO");
+        when(authService.crearCuenta(any(), eq("AGENTE"))).thenReturn(perfil);
+
+        mockMvc.perform(post("/api/usuarios/cuentas").header("X-User-Role", "AGENTE")
+                        .contentType(MediaType.APPLICATION_JSON).content(CUENTA_VALIDA))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.rol").value("EJECUTIVO"));
+    }
+
+    @Test
+    void crearCuentaSinSerAgenteRetorna403() throws Exception {
+        when(authService.crearCuenta(any(), eq("EJECUTIVO"))).thenThrow(new ForbiddenException("Solo un agente puede crear cuentas"));
+
+        mockMvc.perform(post("/api/usuarios/cuentas").header("X-User-Role", "EJECUTIVO")
+                        .contentType(MediaType.APPLICATION_JSON).content(CUENTA_VALIDA))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void crearCuentaSinRolRetorna400() throws Exception {
+        mockMvc.perform(post("/api/usuarios/cuentas").header("X-User-Role", "AGENTE")
+                        .contentType(MediaType.APPLICATION_JSON).content(CUENTA_VALIDA.replace("\"rol\":\"EJECUTIVO\",", "")))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

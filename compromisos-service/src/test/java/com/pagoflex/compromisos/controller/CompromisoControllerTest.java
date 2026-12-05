@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.pagoflex.compromisos.dto.CobranzaResponse;
 import com.pagoflex.compromisos.dto.CompromisoResponse;
+import com.pagoflex.compromisos.dto.EmpresaResponse;
 import com.pagoflex.compromisos.dto.ResumenResponse;
 import com.pagoflex.compromisos.exception.GlobalExceptionHandler;
 import com.pagoflex.compromisos.service.CompromisoService;
@@ -46,6 +47,15 @@ class CompromisoControllerTest {
     private CompromisoResponse respuesta() {
         return new CompromisoResponse(1L, "CP-2026-0101", 1L, 1L, "Altos del Maipo", "Cuota", 1, 12,
                 1000, 0, 1000, LocalDate.of(2026, 12, 1), "PENDIENTE", 0, null, null);
+    }
+
+    @Test
+    void empresasEntregaElListado() throws Exception {
+        when(service.listarEmpresas()).thenReturn(List.of(new EmpresaResponse(1L, "Altos del Maipo")));
+
+        mvc.perform(get("/api/compromisos/empresas").header("X-User-Id", 9).header("X-User-Role", "AGENTE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].nombre").value("Altos del Maipo"));
     }
 
     @Test

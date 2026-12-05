@@ -14,6 +14,7 @@ import com.pagoflex.compromisos.client.PersonaClient;
 import com.pagoflex.compromisos.dto.AnularRequest;
 import com.pagoflex.compromisos.dto.CobranzaResponse;
 import com.pagoflex.compromisos.dto.CompromisoResponse;
+import com.pagoflex.compromisos.dto.EmpresaResponse;
 import com.pagoflex.compromisos.dto.CrearCompromisoRequest;
 import com.pagoflex.compromisos.dto.PersonaResponse;
 import com.pagoflex.compromisos.dto.ResumenResponse;
@@ -68,6 +69,15 @@ class CompromisoServiceTest {
         colegio.setRecargo(5000);
         when(empresaRepository.findAll()).thenReturn(List.of(altos, colegio));
         when(compromisoRepository.save(any(Compromiso.class))).thenAnswer(i -> i.getArgument(0));
+    }
+
+    @Test
+    void listarEmpresasLasOrdenaPorNombre() {
+        List<EmpresaResponse> empresas = service.listarEmpresas();
+
+        assertEquals(2, empresas.size());
+        assertEquals("Altos del Maipo", empresas.get(0).nombre());
+        assertEquals(2L, empresas.get(1).id());
     }
 
     private Compromiso compromiso(Long id, Long usuarioId, Long empresaId, String estado, LocalDate vencimiento) {

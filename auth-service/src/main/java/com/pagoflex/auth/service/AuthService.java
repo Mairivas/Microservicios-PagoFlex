@@ -2,6 +2,7 @@ package com.pagoflex.auth.service;
 
 import com.pagoflex.auth.dto.ActualizarPerfilRequest;
 import com.pagoflex.auth.dto.CambiarClaveRequest;
+import com.pagoflex.auth.dto.CrearCuentaRequest;
 import com.pagoflex.auth.dto.LoginRequest;
 import com.pagoflex.auth.dto.LoginResponse;
 import com.pagoflex.auth.dto.PerfilResponse;
@@ -16,6 +17,7 @@ import com.pagoflex.auth.entity.Rol;
 import com.pagoflex.auth.entity.Usuario;
 import com.pagoflex.auth.exception.BadRequestException;
 import com.pagoflex.auth.exception.ConflictException;
+import com.pagoflex.auth.exception.ForbiddenException;
 import com.pagoflex.auth.exception.ResourceNotFoundException;
 import com.pagoflex.auth.exception.UnauthorizedException;
 import com.pagoflex.auth.repository.ComunaRepository;
@@ -38,6 +40,7 @@ public class AuthService {
 
     private static final Logger log = LoggerFactory.getLogger(AuthService.class);
     private static final Set<Integer> DIAS_VALIDOS = Set.of(1, 3, 5);
+    private static final Set<String> ROLES_CREABLES = Set.of("USUARIO", "EJECUTIVO");
 
     private final UsuarioRepository usuarioRepository;
     private final RolRepository rolRepository;
@@ -92,6 +95,26 @@ public class AuthService {
 
     @Transactional
     public PerfilResponse registrar(RegistroRequest request) {
+        return crearUsuario(request, "USUARIO", null);
+    }
+
+    @Transactional
+    public PerfilResponse crearCuenta(CrearCuentaRequest request, String rolSolicitante) {
+        if (!"AGENTE".equals(rolSolicitante)) {
+            throw new ForbiddenException("Solo un agente puede crear cuentas");
+        }
+        String rol = request.getRol().trim().toUpperCase();
+        if (!ROLES_CREABLES.contains(rol)) {
+            throw new BadRequestException("Solo se pueden crear cuentas de cliente o de ejecutivo");
+        }
+        if ("EJECUTIVO".equals(rol) && request.getEmpresaId() == null) {
+            throw new BadRequestException("Elige la empresa del ejecutivo");
+        }
+        Long empresaId = "EJECUTIVO".equals(rol) ? request.getEmpresaId() : null;
+        return crearUsuario(request, rol, empresaId);
+    }
+
+    private PerfilResponse crearUsuario(RegistroRequest request, String nombreRol, Long empresaId) {
         if (!RutValidator.isValid(request.getRut())) {
             throw new BadRequestException("RUT inválido");
         }
@@ -106,8 +129,8 @@ public class AuthService {
         if (usuarioRepository.existsByCorreo(correo)) {
             throw new ConflictException("Ya existe un usuario con ese correo");
         }
-        Rol rol = rolRepository.findByNombre("USUARIO")
-                .orElseThrow(() -> new ResourceNotFoundException("Rol USUARIO no encontrado"));
+        Rol rol = rolRepository.findByNombre(nombreRol)
+                .orElseThrow(() -> new ResourceNotFoundException("Rol " + nombreRol + " no encontrado"));
         Comuna comuna = comunaRepository.findById(request.getComunaId())
                 .orElseThrow(() -> new ResourceNotFoundException("Comuna no encontrada"));
 
@@ -119,6 +142,7 @@ public class AuthService {
         usuario.setTelefono(request.getTelefono());
         usuario.setComuna(comuna);
         usuario.setRol(rol);
+        usuario.setEmpresaId(empresaId);
         usuario.setClaveHash(passwordEncoder.encode(request.getClave()));
         usuario.setActivo(true);
         usuario.setFechaIncorporacion(LocalDate.now());

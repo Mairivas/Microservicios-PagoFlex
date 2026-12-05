@@ -2,6 +2,7 @@ package com.pagoflex.auth.controller;
 
 import com.pagoflex.auth.dto.ActualizarPerfilRequest;
 import com.pagoflex.auth.dto.CambiarClaveRequest;
+import com.pagoflex.auth.dto.CrearCuentaRequest;
 import com.pagoflex.auth.dto.MensajeResponse;
 import com.pagoflex.auth.dto.PerfilResponse;
 import com.pagoflex.auth.dto.PersonaResponse;
@@ -10,6 +11,7 @@ import com.pagoflex.auth.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -41,6 +43,14 @@ public class UsuarioController {
     @Operation(summary = "Buscar una persona por RUT (uso de ejecutivos)")
     public ResponseEntity<PersonaResponse> buscarPorRut(@RequestParam("rut") String rut) {
         return ResponseEntity.ok(authService.buscarPersonaPorRut(rut));
+    }
+
+    @PostMapping("/cuentas")
+    @Operation(summary = "Crear una cuenta de cliente o de ejecutivo (solo agente)")
+    public ResponseEntity<PerfilResponse> crearCuenta(
+            @RequestHeader("X-User-Role") String rol,
+            @Valid @RequestBody CrearCuentaRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(authService.crearCuenta(request, rol));
     }
 
     @PutMapping("/perfil")

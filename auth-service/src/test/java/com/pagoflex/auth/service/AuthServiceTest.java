@@ -2,6 +2,7 @@ package com.pagoflex.auth.service;
 
 import com.pagoflex.auth.dto.ActualizarPerfilRequest;
 import com.pagoflex.auth.dto.CambiarClaveRequest;
+import com.pagoflex.auth.dto.CrearCuentaRequest;
 import com.pagoflex.auth.dto.LoginRequest;
 import com.pagoflex.auth.dto.LoginResponse;
 import com.pagoflex.auth.dto.PerfilResponse;
@@ -15,6 +16,7 @@ import com.pagoflex.auth.entity.Rol;
 import com.pagoflex.auth.entity.Usuario;
 import com.pagoflex.auth.exception.BadRequestException;
 import com.pagoflex.auth.exception.ConflictException;
+import com.pagoflex.auth.exception.ForbiddenException;
 import com.pagoflex.auth.exception.ResourceNotFoundException;
 import com.pagoflex.auth.exception.UnauthorizedException;
 import com.pagoflex.auth.repository.ComunaRepository;
@@ -34,6 +36,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -172,6 +175,65 @@ class AuthServiceTest {
         when(usuarioRepository.existsByCorreo("camila@correo.ejemplo")).thenReturn(true);
 
         assertThrows(ConflictException.class, () -> authService.registrar(request));
+    }
+
+    private CrearCuentaRequest cuenta(String rol, Long empresaId) {
+        CrearCuentaRequest request = new CrearCuentaRequest();
+        request.setRut("15.834.207-3");
+        request.setNombres("Paula");
+        request.setApellidos("Saavedra");
+        request.setCorreo("nueva@correo.ejemplo");
+        request.setComunaId(1L);
+        request.setClave("password123");
+        request.setConfirmacionClave("password123");
+        request.setRol(rol);
+        request.setEmpresaId(empresaId);
+        return request;
+    }
+
+    private void prepararCreacion(String rol) {
+        when(usuarioRepository.existsByRut(anyString())).thenReturn(false);
+        when(usuarioRepository.existsByCorreo(anyString())).thenReturn(false);
+        when(rolRepository.findByNombre(rol)).thenReturn(Optional.of(new Rol(2L, rol)));
+        when(comunaRepository.findById(1L)).thenReturn(Optional.of(new Comuna(1L, "Maipú")));
+        when(passwordEncoder.encode("password123")).thenReturn("$2a$hash");
+        when(usuarioRepository.save(any(Usuario.class))).thenAnswer(inv -> inv.getArgument(0));
+    }
+
+    @Test
+    void elAgenteCreaUnaCuentaDeEjecutivoConSuEmpresa() {
+        prepararCreacion("EJECUTIVO");
+
+        var perfil = authService.crearCuenta(cuenta("ejecutivo", 1L), "AGENTE");
+
+        assertEquals("EJECUTIVO", perfil.getRol());
+        assertEquals(1L, perfil.getEmpresaId());
+    }
+
+    @Test
+    void elAgenteCreaUnaCuentaDeClienteSinEmpresa() {
+        prepararCreacion("USUARIO");
+
+        var perfil = authService.crearCuenta(cuenta("USUARIO", 3L), "AGENTE");
+
+        assertEquals("USUARIO", perfil.getRol());
+        assertNull(perfil.getEmpresaId());
+    }
+
+    @Test
+    void soloElAgentePuedeCrearCuentas() {
+        assertThrows(ForbiddenException.class, () -> authService.crearCuenta(cuenta("USUARIO", null), "EJECUTIVO"));
+        assertThrows(ForbiddenException.class, () -> authService.crearCuenta(cuenta("USUARIO", null), "USUARIO"));
+    }
+
+    @Test
+    void noSePuedeCrearUnaCuentaDeAgente() {
+        assertThrows(BadRequestException.class, () -> authService.crearCuenta(cuenta("AGENTE", null), "AGENTE"));
+    }
+
+    @Test
+    void elEjecutivoNecesitaUnaEmpresa() {
+        assertThrows(BadRequestException.class, () -> authService.crearCuenta(cuenta("EJECUTIVO", null), "AGENTE"));
     }
 
     @Test
