@@ -254,7 +254,7 @@ class ReporteServiceTest {
         evidencia.setImagen(new byte[] {1, 2, 3});
         when(evidenciaRepository.findByReporteId(1L)).thenReturn(Optional.of(evidencia));
 
-        assertEquals("AQID", service.obtenerEvidencia(1L, 1L, "USUARIO"));
+        assertEquals("AQID", service.obtenerEvidencia(1L, 1L, "USUARIO", null));
     }
 
     @Test
@@ -262,7 +262,25 @@ class ReporteServiceTest {
         when(reporteRepository.findById(1L)).thenReturn(Optional.of(reporte(1L, 1L, "ABIERTO", AHORA, null)));
         when(evidenciaRepository.findByReporteId(1L)).thenReturn(Optional.empty());
 
-        assertThrows(ApiException.class, () -> service.obtenerEvidencia(1L, 1L, "USUARIO"));
+        assertThrows(ApiException.class, () -> service.obtenerEvidencia(1L, 1L, "USUARIO", null));
+    }
+
+    @Test
+    void elEjecutivoVeLaImagenDeUnReporteDeSuEmpresa() {
+        when(reporteRepository.findById(1L)).thenReturn(Optional.of(reporte(1L, 1L, "ABIERTO", AHORA, null)));
+        EvidenciaReporte evidencia = new EvidenciaReporte();
+        evidencia.setImagen(new byte[] {1, 2, 3});
+        when(evidenciaRepository.findByReporteId(1L)).thenReturn(Optional.of(evidencia));
+
+        assertEquals("AQID", service.obtenerEvidencia(1L, 5L, "EJECUTIVO", 3L));
+    }
+
+    @Test
+    void elEjecutivoNoVeLaImagenDeOtraEmpresa() {
+        when(reporteRepository.findById(1L)).thenReturn(Optional.of(reporte(1L, 1L, "ABIERTO", AHORA, null)));
+
+        assertThrows(ApiException.class, () -> service.obtenerEvidencia(1L, 5L, "EJECUTIVO", 4L));
+        assertThrows(ApiException.class, () -> service.obtenerEvidencia(1L, 5L, "EJECUTIVO", null));
     }
 
     @Test

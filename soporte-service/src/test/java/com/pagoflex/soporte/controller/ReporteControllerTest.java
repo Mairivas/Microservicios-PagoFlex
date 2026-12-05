@@ -132,9 +132,19 @@ class ReporteControllerTest {
 
     @Test
     void obtenerEvidenciaEntregaLaImagen() throws Exception {
-        when(service.obtenerEvidencia(1L, 1L, "USUARIO")).thenReturn("AAAA");
+        when(service.obtenerEvidencia(1L, 1L, "USUARIO", null)).thenReturn("AAAA");
 
         mvc.perform(get("/api/reportes/1/evidencia").header("X-User-Id", 1).header("X-User-Role", "USUARIO"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.imagenBase64").value("AAAA"));
+    }
+
+    @Test
+    void obtenerEvidenciaComoEjecutivoEnviaLaEmpresa() throws Exception {
+        when(service.obtenerEvidencia(1L, 5L, "EJECUTIVO", 3L)).thenReturn("AAAA");
+
+        mvc.perform(get("/api/reportes/1/evidencia").header("X-User-Id", 5).header("X-User-Role", "EJECUTIVO")
+                        .header("X-Empresa-Id", "3"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.imagenBase64").value("AAAA"));
     }

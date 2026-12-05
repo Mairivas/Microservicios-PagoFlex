@@ -165,8 +165,16 @@ public class ReporteService {
         return toResponse(reporte);
     }
 
-    public String obtenerEvidencia(Long id, Long userId, String rol) {
-        obtener(id, userId, rol);
+    public String obtenerEvidencia(Long id, Long userId, String rol, Long empresaId) {
+        if ("EJECUTIVO".equals(rol)) {
+            Reporte reporte = buscar(id);
+            CompromisoDto compromiso = compromisoClient.obtener(reporte.getCompromisoId());
+            if (empresaId == null || !empresaId.equals(compromiso.empresaId())) {
+                throw ApiException.notFound("No encontramos ese reporte.");
+            }
+        } else {
+            obtener(id, userId, rol);
+        }
         EvidenciaReporte evidencia = evidenciaRepository.findByReporteId(id)
                 .orElseThrow(() -> ApiException.notFound("Este reporte no tiene imagen adjunta."));
         return Base64.getEncoder().encodeToString(evidencia.getImagen());

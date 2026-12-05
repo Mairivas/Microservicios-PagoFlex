@@ -108,8 +108,10 @@ public class ReporteController {
     public EvidenciaDto evidencia(
             @PathVariable Long id,
             @RequestHeader("X-User-Id") Long userId,
-            @RequestHeader("X-User-Role") String rol) {
-        return new EvidenciaDto(reporteService.obtenerEvidencia(id, userId, rol));
+            @RequestHeader("X-User-Role") String rol,
+            @RequestHeader(value = "X-Empresa-Id", required = false) String empresaId) {
+        Long empresa = empresaId == null || empresaId.isBlank() ? null : Long.valueOf(empresaId);
+        return new EvidenciaDto(reporteService.obtenerEvidencia(id, userId, rol, empresa));
     }
 
     private void exigir(String rol, String esperado) {
