@@ -1,6 +1,6 @@
 # PagoFlex - Microservicios
 
-Backend de PagoFlex (DSY1105, Evaluación Sumativa 3, DUOC UC) con Spring Boot, Spring Cloud y MySQL. Sin Docker.
+Backend de PagoFlex (DSY1105, DUOC UC) con Spring Boot, Spring Cloud y MySQL. Sin Docker.
 
 ## Integrantes
 
